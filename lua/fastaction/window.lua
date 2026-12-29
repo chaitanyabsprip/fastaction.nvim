@@ -125,25 +125,24 @@ function M.popup_window(content, on_buf_create, opts, window_highlight)
         content[i] = line
     end
 
-    -- A title wider than the items would wrap and push them out of the fixed-height window.
+    ---@type PopupLine[]
+    local header = {}
     if opts.title ~= false then
-        width = math.max(width, vim.fn.strdisplaywidth(' ' .. (opts.prompt or opts.title)))
+        -- Each prompt line needs its own buffer row and must fit without wrapping.
+        for _, line in ipairs(vim.split(opts.prompt or opts.title, '\r?\n')) do
+            local text = ' ' .. line
+            width = math.max(width, vim.fn.strdisplaywidth(text))
+            header[#header + 1] = { { text = text, highlight = opts.highlight.title } }
+        end
     end
     -- Add right padding of 1 each.
     width = width + 1
     opts.divider = opts.divider or '─'
-    if opts.title ~= false then
-        ---@type PopupLine[]
-        content = vim.list_extend({
-            ---@type PopupLine
-            {
-                { text = ' ' .. (opts.prompt or opts.title), highlight = opts.highlight.title },
-            },
-            ---@type PopupLine
-            {
-                { text = string.rep(opts.divider, width), highlight = opts.highlight.divider },
-            },
-        }, content)
+    if #header > 0 then
+        header[#header + 1] = {
+            { text = string.rep(opts.divider, width), highlight = opts.highlight.divider },
+        }
+        content = vim.list_extend(header, content)
     end
 
     ---@param lines PopupLine[]
